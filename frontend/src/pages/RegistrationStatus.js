@@ -83,7 +83,6 @@ function RegistrationStatus() {
   };
 
   const handleDropCourse = async (studentId, courseId, courseCode) => {
-    console.log('Dropping course with:', { studentId, courseId, courseCode });
 
     try {
       const response = await fetch(api('/student-registrations/drop'), {

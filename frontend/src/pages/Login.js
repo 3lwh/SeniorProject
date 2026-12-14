@@ -62,8 +62,6 @@ const Login = () => {
       }
 
       // Log the response data for debugging
-      console.log('Login response:', data);
-      console.log('User role:', data.user.role);
 
       // Store token and user data in AuthContext
       await login(data.token, data.user);
@@ -71,7 +69,6 @@ const Login = () => {
       // If role is student, store the full response in sessionStorage
       if (data.user && data.user.role && data.user.role.toLowerCase() === 'student') {
         sessionStorage.setItem('authData', JSON.stringify(data));
-        console.log('Stored in sessionStorage:', sessionStorage.getItem('authData'));
       }
 
       // Navigate based on role
