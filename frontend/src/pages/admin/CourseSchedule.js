@@ -70,7 +70,6 @@ const CourseSchedule = () => {
             }
 
             const data = unwrapList(await response.json());
-            console.log("API Response:", data);
 
             if (!Array.isArray(data)) {
                 throw new Error('Invalid data format received from server');
@@ -91,7 +90,6 @@ const CourseSchedule = () => {
                 room: course.Room
             }));
 
-            console.log("Transformed Courses:", transformedCourses);
             setCourses(transformedCourses);
             setLoading(false);
         } catch (err) {
@@ -138,6 +136,9 @@ const CourseSchedule = () => {
     const semesters = Object.keys(groupedBySemester);
     const teachers = Object.keys(groupedByTeacher);
 
+    // "TTh" -> ['T', 'Th'], "MW" -> ['M', 'W'] (a plain split('') would turn Th into 'T' + 'h')
+    const splitDays = (daysPart) => daysPart.match(/Th|M|T|W|F/g) || [];
+
     // Parse schedule into days and time range, handling both spaced and non-spaced formats
     const parseSchedule = (schedule) => {
         const trimmedSchedule = schedule.trim();
@@ -152,7 +153,7 @@ const CourseSchedule = () => {
                 // Format: "MF 8:00 - 9:30"
                 const [daysPart, startTime] = startParts;
                 return { 
-                    days: daysPart.split(''), 
+                    days: splitDays(daysPart), 
                     startTime: normalizeTime(startTime), 
                     endTime: normalizeTime(endTime) 
                 };
@@ -173,7 +174,7 @@ const CourseSchedule = () => {
             if (timePart.includes('-')) {
                 const [startTime, endTime] = timePart.split('-').map(t => t.trim());
                 return { 
-                    days: daysPart.split(''), 
+                    days: splitDays(daysPart), 
                     startTime: normalizeTime(startTime), 
                     endTime: normalizeTime(endTime) 
                 };
@@ -191,13 +192,9 @@ const CourseSchedule = () => {
         const slotStart = normalizeTime(slot.start);
         const slotEnd = normalizeTime(slot.end);
 
-        // Log for debugging
-        console.log(`Course: ${course.courseCode}, Schedule: ${course.schedule}, Parsed:`, { days, startTime, endTime });
-        console.log(`Slot: ${slot.label}, Slot Start: ${slotStart}, Slot End: ${slotEnd}`);
 
         // Use strict inequalities to prevent boundary overlap
         const startOverlap = startTime < slotEnd && endTime > slotStart;
-        console.log(`Overlap for ${course.courseCode} in slot ${slot.label}: ${startOverlap}`);
 
         return days.map(day => ({
             day,

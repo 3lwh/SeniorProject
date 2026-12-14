@@ -31,10 +31,8 @@ import {
 import Swal from 'sweetalert2';
 import { api, unwrapList } from '../../config';
 
-console.log('Dashboard.js file is being loaded');
 
 const Dashboard = () => {
-    console.log('Dashboard component starting to render');
     
     const theme = useTheme();
     const { token, user } = useAuth();
@@ -46,7 +44,6 @@ const Dashboard = () => {
 
     const fetchCourses = async () => {
         try {
-            console.log('Fetching courses with token:', token);
             const response = await fetch(api('/courses'), {
                 method: 'GET',
                 headers: {
@@ -71,10 +68,8 @@ const Dashboard = () => {
 
     const handleToggleAutoRegistration = async () => {
         const newState = !autoRegistrationEnabled;
-        console.log(`Toggle clicked, new state: ${newState}, token: ${token}`);
     
         if (newState) {
-            console.log('Attempting to call /registrations/process-automatic');
             // Fire-and-forget fetch without awaiting response
             fetch(api('/registrations/process-automatic'), {
                 method: 'POST',
@@ -103,10 +98,8 @@ const Dashboard = () => {
 
     useEffect(() => {
         if (token) {
-            console.log('useEffect: Token present, fetching courses');
             fetchCourses();
         } else {
-            console.log('useEffect: No token available, skipping fetchCourses');
             setLoading(false);
         }
     }, [token]);

@@ -39,7 +39,6 @@ const ManageStudents = () => {
 
     const fetchStudents = async () => {
         try {
-            console.log('Token:', token);
             if (!token) {
                 console.error('No token available');
                 Swal.fire({
@@ -64,13 +63,10 @@ const ManageStudents = () => {
             }
 
             const data = await response.json();
-            console.log('Fetched students:', data);
 
             if (data.status === 'success' && Array.isArray(data.data)) {
-                console.log('Setting students from data.data:', data.data);
                 setStudents(data.data);
             } else if (Array.isArray(data)) {
-                console.log('Setting students from flat array:', data);
                 setStudents(data);
             } else {
                 console.error('Invalid response format:', data);
@@ -95,7 +91,6 @@ const ManageStudents = () => {
     };
 
     useEffect(() => {
-        console.log('Token in useEffect:', token);
         if (token) {
             fetchStudents();
         }
@@ -107,7 +102,6 @@ const ManageStudents = () => {
     };
 
     const handleEditStudent = (student) => {
-        console.log('Editing student:', student);
         setSelectedStudent(student);
         setOpenDialog(true);
     };

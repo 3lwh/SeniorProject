@@ -47,7 +47,6 @@ const ManageCourses = () => {
             }
 
             const data = unwrapList(await response.json());
-            console.log("Received courses:", data);
 
             if (!Array.isArray(data)) {
                 throw new Error('Invalid data format received from server');
@@ -77,7 +76,6 @@ const ManageCourses = () => {
                 };
             });
 
-            console.log("Transformed courses:", transformedCourses);
 
             // Extract unique departments for the dropdown
             const uniqueDepartments = ['All Departments', ...new Set(transformedCourses.map(course => course.department))];

@@ -97,7 +97,6 @@ const ManageCourses = () => {
             }
 
             const data = unwrapList(await response.json());
-            console.log("Received courses:", data);
 
             if (!Array.isArray(data)) {
                 throw new Error('Invalid data format received from server');
@@ -118,7 +117,6 @@ const ManageCourses = () => {
                 room: course.Room
             }));
 
-            console.log("Transformed courses:", transformedCourses);
             setCourses(transformedCourses || []);
             setLoading(false);
         } catch (err) {
