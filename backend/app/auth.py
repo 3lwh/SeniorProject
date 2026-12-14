@@ -1,8 +1,7 @@
 from functools import wraps
 from flask import request, jsonify, Blueprint
 import jwt
-from config import Config
-from .db import get_db
+from app.config import Config
 from datetime import datetime, timedelta
 
 
@@ -69,54 +68,4 @@ def get_jwt_identity():
         payload = jwt.decode(token, Config.SECRET_KEY, algorithms=['HS256'])
         return payload.get('user_id')
     except:
-        return None 
-    bp = Blueprint('auth', __name__, url_prefix='/api')
-    # define your blueprint if you haven’t already
-bp = Blueprint('auth', __name__, url_prefix='/api')
-
-@bp.route('/login', methods=['POST'])
-def login():
-    data = request.get_json() or {}
-    banner_id = data.get('bannerId')
-    password  = data.get('password')
-
-    # 1) Verify credentials
-    conn = get_db()
-    cur  = conn.cursor()
-    cur.execute(
-        "SELECT UserID, Password, FirstName, LastName, Role "
-        "FROM [dbo].[Login] WHERE BannerID = ?",
-        (banner_id,)
-    )
-    row = cur.fetchone()
-    if not row or row[1] != password:
-        return jsonify(error="Invalid banner ID or password"), 401
-
-    user_id, _, first, last, role = row
-
-    # 2) Build token payload
-    exp = datetime.utcnow() + timedelta(seconds=Config.JWT_ACCESS_TOKEN_EXPIRES)
-    payload = {
-        "user_id":    user_id,
-        "banner_id":  banner_id,
-        "first_name": first,
-        "last_name":  last,
-        "role":       role,
-        "exp":        exp.timestamp()
-    }
-
-    # 3) Encode JWT
-    token = jwt.encode(payload, Config.SECRET_KEY, algorithm='HS256')
-
-    # 4) Return token + user info
-    return jsonify(token=token, user=payload), 200
-
-
-def register():
-    data = request.get_json() or {}
-    # pull out whatever fields you need, e.g. bannerId, password, email…
-    banner_id = data.get('bannerId')
-    password  = data.get('password')
-    # … validate input, insert into your Login + Students tables …
-    # for now, just echo back success
-    return jsonify(message="Register endpoint not yet implemented"), 201
+        return None

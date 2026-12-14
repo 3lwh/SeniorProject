@@ -1,23 +1,22 @@
-import pyodbc
 from flask import g
-from app.config import Config
+
+from app.config import Config, connection_string
+
 
 def get_db():
-    if 'db' not in g:
-        conn_str = (
-            "DRIVER={ODBC Driver 18 for SQL Server};"
-            f"SERVER=DESKTOP-LS6363T\SQLEXPRESS{Config.DB_SERVER};"
-            f"DATABASE={Config.DB_NAME};"
-            "Trusted_Connection=yes;"
-            "TrustServerCertificate=yes;"
-        )
-        g.db = pyodbc.connect(conn_str)
+    """Return a per-request SQL Server connection (opened lazily)."""
+    if "db" not in g:
+        import pyodbc  # imported lazily so the app (and tests) load without an ODBC driver
+
+        g.db = pyodbc.connect(connection_string(Config))
     return g.db
 
+
 def close_db(e=None):
-    db = g.pop('db', None)
+    db = g.pop("db", None)
     if db is not None:
         db.close()
+
 
 def init_app(app):
     app.teardown_appcontext(close_db)

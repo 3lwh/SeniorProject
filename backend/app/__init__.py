@@ -1,50 +1,50 @@
-from flask import Flask
+from flask import Flask, jsonify
 from flask_cors import CORS
-from config import Config
-from app.api import bp as api_bp
+
+from app.config import Config
 
 
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
-    
-    # Enable CORS
-    CORS(app, resources={
-        r"/*": {
-            "origins": ["http://localhost:3000"], 
-            "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-            "allow_headers": ["Content-Type", "Authorization"]
-        }
-    })
-    
-    # Initialize database
+
+    CORS(app, resources={r"/api/*": {
+        "origins": config_class.CORS_ORIGINS,
+        "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        "allow_headers": ["Content-Type", "Authorization"],
+    }})
+
     from . import db
     db.init_app(app)
-    
-    # Register blueprints
+
     from .api.auth import bp as auth_bp
     from .api.courses import bp as courses_bp
     from .api.students import bp as students_bp
-    from .api.registrations import bp as registrations_bp  # Corrected typo
+    from .api.registrations import bp as registrations_bp
     from .api.student_registrations import bp as student_registrations_bp
 
-    app.register_blueprint(auth_bp, url_prefix='/api')
-    app.register_blueprint(courses_bp, url_prefix='/api')
-    app.register_blueprint(students_bp, url_prefix='/api')
-    app.register_blueprint(registrations_bp, url_prefix='/api')  # Corrected typo
-    app.register_blueprint(student_registrations_bp, url_prefix='/api')
-    # Register error handlers
+    for bp in (auth_bp, courses_bp, students_bp, registrations_bp, student_registrations_bp):
+        app.register_blueprint(bp, url_prefix="/api")
+
+    @app.get("/api/health")
+    def health():
+        return jsonify(status="ok")
+
+    @app.get("/api/health/db")
+    def health_db():
+        try:
+            cur = db.get_db().cursor()
+            cur.execute("SELECT 1")
+            return jsonify(db_alive=cur.fetchone()[0] == 1)
+        except Exception as e:  # pragma: no cover - needs a live database
+            return jsonify(db_alive=False, error=str(e)), 503
+
     @app.errorhandler(404)
     def not_found_error(error):
-        return {"error": "Not found"}, 404
+        return jsonify(error="Not found"), 404
 
     @app.errorhandler(500)
     def internal_error(error):
-        return {"error": "Internal server error"}, 500
-        
-    return app
-def create_app():
-    app = Flask(__name__)
-    # … your other setup (config, CORS, etc.)
-    app.register_blueprint(api_bp)   # no url_prefix, so /login is live
+        return jsonify(error="Internal server error"), 500
+
     return app
