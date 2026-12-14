@@ -36,8 +36,6 @@ const Layout = () => {
   const location = useLocation();
 
   useEffect(() => {
-    console.log('Current user role:', user?.role);
-    console.log('Is admin?', isAdmin());
   }, [user, isAdmin]);
 
   const handleDrawerToggle = () => {
