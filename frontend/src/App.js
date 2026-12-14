@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 
@@ -9,7 +9,6 @@ import StudentDashboard from './pages/Dashboard';
 import AdminDashboard from './pages/admin/Dashboard';
 import CourseSelection from './pages/CourseSelection';
 import RegistrationStatus from './pages/RegistrationStatus';
-import CoursePreferences from './pages/CoursePreferences';
 
 // Admin Pages
 import ManageCourses from './pages/admin/ManageCourses';
@@ -25,6 +24,10 @@ import AdminRoute from './components/AdminRoute';
 
 // Context
 import { AuthProvider } from './contexts/AuthContext';
+import { DEMO } from './config';
+
+// Static hosting (GitHub Pages) has no server-side routing, so the demo uses hash URLs.
+const Router = DEMO ? HashRouter : BrowserRouter;
 
 const theme = createTheme({
   palette: {
@@ -60,7 +63,6 @@ function App() {
               <Route path="dashboard" element={<StudentDashboard />} />
               <Route path="courses" element={<CourseSelection />} />
               <Route path="status" element={<RegistrationStatus />} />
-              <Route path="preferences" element={<CoursePreferences />} />
 
               {/* Admin Routes */}
               <Route path="admin/dashboard" element={
