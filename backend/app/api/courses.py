@@ -13,7 +13,7 @@ logging.basicConfig(level=logging.DEBUG)
 
 @bp.route('/courses', methods=['GET'])
 @jwt_required
-def get_courses(current_user):
+def get_courses():
     logging.debug("GET /courses endpoint called")
     try:
         db = get_db()
@@ -37,7 +37,7 @@ def get_courses(current_user):
 
 @bp.route('/courses/<int:course_id>', methods=['GET'])
 @jwt_required
-def get_course_details(current_user, course_id):
+def get_course_details(course_id):
     logging.debug(f"GET /courses/{course_id} endpoint called")
     try:
         db = get_db()

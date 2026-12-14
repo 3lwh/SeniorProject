@@ -5,10 +5,6 @@ import pyodbc
 import logging
 from datetime import datetime
 from app.config import Config
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
-from googleapiclient.discovery import build
-from googleapiclient.errors import HttpError
 import base64
 from email.mime.text import MIMEText
 import os.path
@@ -18,38 +14,49 @@ bp = Blueprint('students', __name__)
 # Configure logging to match courses.py
 logging.basicConfig(level=logging.DEBUG)
 
-# Gmail API setup
+# --- Optional Gmail API welcome e-mail -------------------------------------
+# Configure GMAIL_CREDENTIALS_FILE / GMAIL_TOKEN_FILE / MAIL_SENDER in .env to enable.
+# When not configured, student creation still works and the e-mail is skipped.
 SCOPES = ['https://www.googleapis.com/auth/gmail.send']
-# Use the absolute path you provided
-CREDENTIALS_FILE = r'C:\Users\AFH-J\OneDrive\Desktop\University\FALL2425\SENIOR PROJECT\PMU\backend\app\api\client_secret_170212784773-2bt00bknjs78beofl5oo3uf59h0f5ne4.apps.googleusercontent.com.json'
-TOKEN_FILE = r'C:\Users\AFH-J\OneDrive\Desktop\University\FALL2425\SENIOR PROJECT\PMU\backend\app\api\token.json'  # Store token in the same directory
+
+
+def email_enabled():
+    return bool(Config.GMAIL_CREDENTIALS_FILE and os.path.exists(Config.GMAIL_CREDENTIALS_FILE))
+
 
 def get_gmail_service():
+    from google.oauth2.credentials import Credentials
+    from google_auth_oauthlib.flow import InstalledAppFlow
+    from googleapiclient.discovery import build
+
     creds = None
-    if os.path.exists(TOKEN_FILE):
-        creds = Credentials.from_authorized_user_file(TOKEN_FILE, SCOPES)
+    if os.path.exists(Config.GMAIL_TOKEN_FILE):
+        creds = Credentials.from_authorized_user_file(Config.GMAIL_TOKEN_FILE, SCOPES)
     if not creds or not creds.valid:
-        flow = InstalledAppFlow.from_client_secrets_file(CREDENTIALS_FILE, SCOPES)
+        flow = InstalledAppFlow.from_client_secrets_file(Config.GMAIL_CREDENTIALS_FILE, SCOPES)
         creds = flow.run_local_server(port=0)
-        with open(TOKEN_FILE, 'w') as token:
+        with open(Config.GMAIL_TOKEN_FILE, 'w') as token:
             token.write(creds.to_json())
     return build('gmail', 'v1', credentials=creds)
 
 
 def send_email(service, to, subject, message_text):
+    from googleapiclient.errors import HttpError
+
     message = MIMEText(message_text)
     message['to'] = to
-    message['from'] = 'wajid342.msrsw@gmail.com'
+    if Config.MAIL_SENDER:
+        message['from'] = Config.MAIL_SENDER
     message['subject'] = subject
     raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
-    body = {'raw': raw}
     try:
-        message = service.users().messages().send(userId='me', body=body).execute()
-        print(f"Email sent successfully: {message['id']}")
-        return message
+        sent = service.users().messages().send(userId='me', body={'raw': raw}).execute()
+        logging.info("Welcome e-mail sent: %s", sent['id'])
+        return sent
     except HttpError as error:
-        print(f"Error sending email: {error}")
+        logging.error("Error sending email: %s", error)
         return None
+
 
 @bp.route('/students', methods=['GET'])
 @jwt_required
@@ -149,7 +156,6 @@ def add_student():
 
         # Fetch the result (StudentId, Password, Email)
         result = cursor.fetchone()
-        print("SQL Result:", result)
 
         if result is None:
             return jsonify({"status": "error", "error": "Stored procedure returned no data"}), 500
@@ -159,8 +165,6 @@ def add_student():
         password = result.Password if hasattr(result, 'Password') else None
         email = result.Email if hasattr(result, 'Email') else data['email']
 
-        print("Extracted Student ID:", student_id)
-        print("Generated Password:", password)
 
         if not student_id:
             return jsonify({"status": "error", "error": "Failed to retrieve Student ID"}), 500
@@ -171,23 +175,24 @@ def add_student():
         db.commit()
         cursor.close()
 
-        # Send email notification with the password
-        gmail_service = get_gmail_service()
-        email_subject = "Welcome to the University!"
-        email_body = (
-            f"Dear {data['firstName']} {data['lastName']},\n\n"
-            f"You have been successfully enrolled!\n"
-            f"Student ID: {student_id}\n"
-            f"Email: {data['email']}\n"
-            f"Password: {password}\n"
-            f"Department: {data['department']}\n"
-            f"Major: {data['major']}\n"
-            f"Enrollment Date: {data['enrollmentDate']}\n"
-            f"Status: {data['status']}\n\n"
-            f"Please log in with your email and password to access your account.\n"
-            f"Welcome aboard!"
-        )
-        send_email(gmail_service, data['email'], email_subject, email_body)
+        # Optionally e-mail the new student their credentials
+        if email_enabled():
+            gmail_service = get_gmail_service()
+            email_subject = "Welcome to the University!"
+            email_body = (
+                f"Dear {data['firstName']} {data['lastName']},\n\n"
+                f"You have been successfully enrolled!\n"
+                f"Student ID: {student_id}\n"
+                f"Email: {data['email']}\n"
+                f"Password: {password}\n"
+                f"Department: {data['department']}\n"
+                f"Major: {data['major']}\n"
+                f"Enrollment Date: {data['enrollmentDate']}\n"
+                f"Status: {data['status']}\n\n"
+                f"Please log in with your email and password to access your account.\n"
+                f"Welcome aboard!"
+            )
+            send_email(gmail_service, data['email'], email_subject, email_body)
 
         return jsonify({"status": "success", "message": "Student added successfully", "studentId": student_id}), 201
 
@@ -278,10 +283,3 @@ def get_student_registrations():
     except Exception as e:
         print(f"Error in get_student_registrations: {str(e)}")
         return jsonify({"status": "error", "error": str(e)}), 500
-
-# Test email functionality
-if __name__ == "__main__":
-    service = get_gmail_service()
-    send_email(service, "test@example.com", "Test Email", "This is a test email from Gmail API.")
-
-    

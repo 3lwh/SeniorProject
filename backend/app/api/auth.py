@@ -2,7 +2,7 @@ from flask import Blueprint, request, jsonify
 from ..db import get_db
 import jwt
 from datetime import datetime, timedelta
-from config import Config
+from app.config import Config
 
 bp = Blueprint('auth', __name__)
 
@@ -41,7 +41,7 @@ def login():
             'user_id': user_data['UserID'],
             'banner_id': user_data['BannerID'],
             'role': user_data['Role'],
-            'exp': datetime.utcnow() + timedelta(hours=1)
+            'exp': datetime.utcnow() + timedelta(seconds=Config.JWT_ACCESS_TOKEN_EXPIRES)
         }, Config.SECRET_KEY, algorithm='HS256')
         
         return jsonify({
@@ -60,6 +60,7 @@ def login():
 
 @bp.route('/register', methods=['POST'])
 def register():
+    conn = None
     try:
         data = request.get_json()
         required_fields = ['bannerId', 'password', 'firstName', 'lastName', 'email']
@@ -100,5 +101,6 @@ def register():
         return jsonify({"message": "User registered successfully"}), 201
         
     except Exception as e:
-        conn.rollback()
+        if conn is not None:
+            conn.rollback()
         return jsonify({"error": str(e)}), 500 
