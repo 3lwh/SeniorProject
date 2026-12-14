@@ -29,6 +29,7 @@ import {
     Settings as SettingsIcon
 } from '@mui/icons-material';
 import Swal from 'sweetalert2';
+import { api, unwrapList } from '../../config';
 
 console.log('Dashboard.js file is being loaded');
 
@@ -46,7 +47,7 @@ const Dashboard = () => {
     const fetchCourses = async () => {
         try {
             console.log('Fetching courses with token:', token);
-            const response = await fetch('http://localhost:5001/api/courses', {
+            const response = await fetch(api('/courses'), {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -58,8 +59,7 @@ const Dashboard = () => {
                 throw new Error(`Failed to fetch courses: ${response.status}`);
             }
 
-            const data = await response.json();
-            console.log('Received courses:', data);
+            const data = unwrapList(await response.json());
             setCourses(data);
         } catch (err) {
             console.error('Error fetching courses:', err);
@@ -76,7 +76,7 @@ const Dashboard = () => {
         if (newState) {
             console.log('Attempting to call /registrations/process-automatic');
             // Fire-and-forget fetch without awaiting response
-            fetch('http://localhost:5001/api/registrations/process-automatic', {
+            fetch(api('/registrations/process-automatic'), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -113,8 +113,8 @@ const Dashboard = () => {
 
     const stats = {
         totalCourses: courses.length,
-        activeCourses: courses.filter(c => c.Status === 'Active').length,
-        waitlistedCourses: courses.filter(c => c.Status === 'Waitlisted').length,
+        departments: new Set(courses.map(c => c.Department)).size,
+        semesters: new Set(courses.map(c => c.Semester)).size,
     };
 
     return (
@@ -158,8 +158,8 @@ const Dashboard = () => {
                                             <CheckCircleIcon color="success" />
                                         </ListItemIcon>
                                         <ListItemText 
-                                            primary="Active Courses" 
-                                            secondary={`${stats.activeCourses} courses`}
+                                            primary="Departments"
+                                            secondary={`${stats.departments} departments`}
                                         />
                                     </ListItem>
                                     <ListItem>
@@ -167,8 +167,8 @@ const Dashboard = () => {
                                             <WarningIcon color="warning" />
                                         </ListItemIcon>
                                         <ListItemText 
-                                            primary="Waitlisted Courses" 
-                                            secondary={`${stats.waitlistedCourses} courses`}
+                                            primary="Semesters in plan"
+                                            secondary={`${stats.semesters} semesters`}
                                         />
                                     </ListItem>
                                     <ListItem>

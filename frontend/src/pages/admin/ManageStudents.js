@@ -25,6 +25,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import StudentDialog from '../../components/StudentDialog';
 import Swal from 'sweetalert2';
+import { api } from '../../config';
 
 const ManageStudents = () => {
     const { token } = useAuth();
@@ -50,7 +51,7 @@ const ManageStudents = () => {
                 return;
             }
 
-            const response = await fetch('http://localhost:5001/api/students', {
+            const response = await fetch(api('/students'), {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 }
@@ -124,7 +125,7 @@ const ManageStudents = () => {
             });
 
             if (result.isConfirmed) {
-                const response = await fetch(`http://localhost:5001/api/students/${studentId}`, {
+                const response = await fetch(api(`/students/${studentId}`), {
                     method: 'DELETE',
                     headers: {
                         'Authorization': `Bearer ${token}`

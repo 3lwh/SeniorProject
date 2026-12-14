@@ -33,6 +33,7 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import Swal from 'sweetalert2';
+import { api, unwrapList } from '../../config';
 
 const ManageCourses = () => {
     const theme = useTheme();
@@ -85,7 +86,7 @@ const ManageCourses = () => {
 
     const fetchCourses = async () => {
         try {
-            const response = await fetch('http://localhost:3000/api/courses', {
+            const response = await fetch(api('/courses'), {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 }
@@ -95,7 +96,7 @@ const ManageCourses = () => {
                 throw new Error('Failed to fetch courses');
             }
 
-            const data = await response.json();
+            const data = unwrapList(await response.json());
             console.log("Received courses:", data);
 
             if (!Array.isArray(data)) {
@@ -205,8 +206,8 @@ const ManageCourses = () => {
             };
     
             const url = editingCourse
-                ? `http://localhost:3000/api/courses/${editingCourse.courseId}`
-                : 'http://localhost:3000/api/add-course';
+                ? api(`/courses/${editingCourse.courseId}`)
+                : api('/add-course');
     
             const response = await fetch(url, {
                 method: editingCourse ? 'PUT' : 'POST',
@@ -266,7 +267,7 @@ const ManageCourses = () => {
         if (result.isConfirmed) {
             setLoading(true);
             try {
-                const response = await fetch(`http://localhost:3000/api/courses/${courseId}`, {
+                const response = await fetch(api(`/courses/${courseId}`), {
                     method: 'DELETE',
                     headers: {
                         'Authorization': `Bearer ${token}`

@@ -25,6 +25,7 @@ import {
 } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
 import Swal from 'sweetalert2';
+import { api, unwrapList } from '../../config';
 
 const CourseSchedule = () => {
     const theme = useTheme();
@@ -58,7 +59,7 @@ const CourseSchedule = () => {
 
     const fetchCourses = async () => {
         try {
-            const response = await fetch('http://localhost:5001/api/courses', {
+            const response = await fetch(api('/courses'), {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 }
@@ -68,7 +69,7 @@ const CourseSchedule = () => {
                 throw new Error('Failed to fetch courses');
             }
 
-            const data = await response.json();
+            const data = unwrapList(await response.json());
             console.log("API Response:", data);
 
             if (!Array.isArray(data)) {

@@ -21,6 +21,7 @@ import { SchoolOutlined, PersonOutline, ClassOutlined, ScheduleOutlined, RoomOut
 import { useAuth } from '../../contexts/AuthContext';
 import { styled } from '@mui/material/styles';
 import { motion } from 'framer-motion';
+import { api } from '../../config';
 
 // Styled Card
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -84,7 +85,7 @@ const RegistrationOverview = () => {
 
   const fetchRegistrations = async () => {
     try {
-      const response = await fetch('http://localhost:5001/api/registrations', {
+      const response = await fetch(api('/registrations'), {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
