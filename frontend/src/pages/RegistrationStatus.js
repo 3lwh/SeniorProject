@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import { useAuth } from '../contexts/AuthContext';
 import { styled } from '@mui/material/styles';
+import { api } from '../config';
 
 const StyledCard = styled(Card)(({ theme }) => ({
   background: 'linear-gradient(135deg, #ffffff 0%, #f5f7fa 100%)',
@@ -52,7 +53,7 @@ function RegistrationStatus() {
 
   const fetchStudentRegistrations = async () => {
     try {
-      const response = await fetch(`http://localhost:5001/api/student-registrations?studentId=${encodeURIComponent(studentId)}`, {
+      const response = await fetch(api(`/student-registrations?studentId=${encodeURIComponent(studentId)}`), {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -85,7 +86,7 @@ function RegistrationStatus() {
     console.log('Dropping course with:', { studentId, courseId, courseCode });
 
     try {
-      const response = await fetch('http://localhost:5001/api/student-registrations/drop', {
+      const response = await fetch(api('/student-registrations/drop'), {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

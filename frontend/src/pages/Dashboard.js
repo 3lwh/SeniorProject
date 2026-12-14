@@ -1,145 +1,167 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Grid,
-  Paper,
-  Typography,
+  Alert,
   Box,
   Card,
   CardContent,
+  Chip,
+  CircularProgress,
+  Divider,
+  Grid,
   List,
   ListItem,
   ListItemText,
-  Divider,
+  Paper,
+  Typography,
 } from '@mui/material';
 import {
-  School as SchoolIcon,
-  Assignment as AssignmentIcon,
-  Warning as WarningIcon,
   CheckCircle as CheckCircleIcon,
+  HourglassTop as HourglassIcon,
+  School as SchoolIcon,
+  Event as EventIcon,
 } from '@mui/icons-material';
+import { useAuth } from '../contexts/AuthContext';
+import { api, unwrapList } from '../config';
+
+// "3+2" -> 3 lecture credits (lab hours are not credit hours)
+const creditHours = (credits) => parseInt(String(credits || '0').split('+')[0], 10) || 0;
+
+const StatCard = ({ icon, label, value, color }) => (
+  <Card variant="outlined" sx={{ height: '100%' }}>
+    <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+      <Box sx={{ color, display: 'flex' }}>{icon}</Box>
+      <Box>
+        <Typography variant="h4" sx={{ fontWeight: 600, lineHeight: 1 }}>{value}</Typography>
+        <Typography variant="body2" color="text.secondary">{label}</Typography>
+      </Box>
+    </CardContent>
+  </Card>
+);
 
 function Dashboard() {
-  // TODO: Replace with actual data from API
-  const mockData = {
-    registeredCourses: [
-      { code: 'CS101', name: 'Introduction to Programming', section: '01' },
-      { code: 'MATH101', name: 'Calculus I', section: '02' },
-    ],
-    waitlistedCourses: [
-      { code: 'PHY101', name: 'Physics I', section: '01' },
-    ],
-    upcomingDeadlines: [
-      { date: '2024-02-15', description: 'Last day to drop courses' },
-      { date: '2024-02-20', description: 'Last day to add courses' },
-    ],
-  };
+  const { user, token } = useAuth();
+  const [registrations, setRegistrations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!user?.bannerId) return;
+    fetch(api(`/student-registrations?studentId=${encodeURIComponent(user.bannerId)}`), {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`Could not load registrations (${res.status})`);
+        return res.json();
+      })
+      .then((json) => setRegistrations(unwrapList(json)))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [user, token]);
+
+  const confirmed = useMemo(() => registrations.filter((r) => r.registrationStatus === 'Confirmed'), [registrations]);
+  const waitlisted = useMemo(() => registrations.filter((r) => r.registrationStatus === 'Waitlisted'), [registrations]);
+  const totalCredits = confirmed.reduce((sum, r) => sum + creditHours(r.credits), 0);
+  const nextDropDeadline = registrations
+    .map((r) => r.droptill)
+    .filter(Boolean)
+    .sort()[0];
 
   return (
     <Box>
       <Typography variant="h4" gutterBottom>
-        Welcome to PMU Course Registration
+        Welcome back{user?.firstName ? `, ${user.firstName}` : ''}
       </Typography>
-      
-      <Grid container spacing={3}>
-        {/* Registration Status */}
-        <Grid item xs={12} md={6}>
-          <Paper sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>
-              Registration Status
-            </Typography>
-            <List>
-              <ListItem>
-                <ListItemText
-                  primary="Successfully Registered"
-                  secondary={`${mockData.registeredCourses.length} courses`}
-                />
-                <CheckCircleIcon color="success" />
-              </ListItem>
-              <ListItem>
-                <ListItemText
-                  primary="Waitlisted"
-                  secondary={`${mockData.waitlistedCourses.length} courses`}
-                />
-                <WarningIcon color="warning" />
-              </ListItem>
-            </List>
-          </Paper>
-        </Grid>
+      <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+        Here is your registration summary for this semester.
+      </Typography>
 
-        {/* Upcoming Deadlines */}
-        <Grid item xs={12} md={6}>
-          <Paper sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>
-              Upcoming Deadlines
-            </Typography>
-            <List>
-              {mockData.upcomingDeadlines.map((deadline, index) => (
-                <React.Fragment key={index}>
-                  <ListItem>
-                    <ListItemText
-                      primary={deadline.description}
-                      secondary={deadline.date}
-                    />
-                  </ListItem>
-                  {index < mockData.upcomingDeadlines.length - 1 && <Divider />}
-                </React.Fragment>
-              ))}
-            </List>
-          </Paper>
-        </Grid>
+      {loading ? (
+        <Box display="flex" justifyContent="center" mt={4}><CircularProgress /></Box>
+      ) : error ? (
+        <Alert severity="error">{error}</Alert>
+      ) : (
+        <Grid container spacing={3}>
+          <Grid item xs={12} sm={6} md={3}>
+            <StatCard icon={<CheckCircleIcon fontSize="large" />} label="Confirmed courses" value={confirmed.length} color="success.main" />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <StatCard icon={<HourglassIcon fontSize="large" />} label="Waitlisted" value={waitlisted.length} color="warning.main" />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <StatCard icon={<SchoolIcon fontSize="large" />} label="Credit hours" value={totalCredits} color="primary.main" />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <StatCard
+              icon={<EventIcon fontSize="large" />}
+              label="Drop deadline"
+              value={nextDropDeadline ? new Date(nextDropDeadline).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—'}
+              color="error.main"
+            />
+          </Grid>
 
-        {/* Registered Courses */}
-        <Grid item xs={12} md={6}>
-          <Card>
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <SchoolIcon sx={{ mr: 1 }} />
-                <Typography variant="h6">Registered Courses</Typography>
-              </Box>
-              <List>
-                {mockData.registeredCourses.map((course, index) => (
-                  <React.Fragment key={index}>
-                    <ListItem>
-                      <ListItemText
-                        primary={course.name}
-                        secondary={`${course.code} - Section ${course.section}`}
-                      />
-                    </ListItem>
-                    {index < mockData.registeredCourses.length - 1 && <Divider />}
-                  </React.Fragment>
-                ))}
+          <Grid item xs={12} md={7}>
+            <Paper sx={{ p: 2 }}>
+              <Typography variant="h6" gutterBottom>My schedule</Typography>
+              {registrations.length === 0 ? (
+                <Typography color="text.secondary">
+                  You have no registrations yet. Courses are assigned automatically when the registrar runs registration.
+                </Typography>
+              ) : (
+                <List disablePadding>
+                  {registrations.map((r, i) => (
+                    <React.Fragment key={`${r.courseId}-${i}`}>
+                      {i > 0 && <Divider component="li" />}
+                      <ListItem
+                        secondaryAction={
+                          <Chip
+                            size="small"
+                            label={r.registrationStatus}
+                            color={r.registrationStatus === 'Confirmed' ? 'success' : 'warning'}
+                            variant={r.registrationStatus === 'Confirmed' ? 'filled' : 'outlined'}
+                          />
+                        }
+                      >
+                        <ListItemText
+                          primary={`${r.courseCode} — ${r.courseName}`}
+                          secondary={`${r.schedule} · ${r.room} · ${r.instructor}`}
+                        />
+                      </ListItem>
+                    </React.Fragment>
+                  ))}
+                </List>
+              )}
+            </Paper>
+          </Grid>
+
+          <Grid item xs={12} md={5}>
+            <Paper sx={{ p: 2 }}>
+              <Typography variant="h6" gutterBottom>How registration works</Typography>
+              <List dense>
+                <ListItem>
+                  <ListItemText
+                    primary="Automatic matching"
+                    secondary="Active students are matched to the courses offered for their department and semester."
+                  />
+                </ListItem>
+                <ListItem>
+                  <ListItemText
+                    primary="Capacity-aware"
+                    secondary="Seats are confirmed in order until a section is full; later requests join the waitlist."
+                  />
+                </ListItem>
+                <ListItem>
+                  <ListItemText
+                    primary="Drop window"
+                    secondary="Courses can be dropped from Registration Status until the drop deadline."
+                  />
+                </ListItem>
               </List>
-            </CardContent>
-          </Card>
+            </Paper>
+          </Grid>
         </Grid>
-
-        {/* Waitlisted Courses */}
-        <Grid item xs={12} md={6}>
-          <Card>
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <AssignmentIcon sx={{ mr: 1 }} />
-                <Typography variant="h6">Waitlisted Courses</Typography>
-              </Box>
-              <List>
-                {mockData.waitlistedCourses.map((course, index) => (
-                  <React.Fragment key={index}>
-                    <ListItem>
-                      <ListItemText
-                        primary={course.name}
-                        secondary={`${course.code} - Section ${course.section}`}
-                      />
-                    </ListItem>
-                    {index < mockData.waitlistedCourses.length - 1 && <Divider />}
-                  </React.Fragment>
-                ))}
-              </List>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
+      )}
     </Box>
   );
 }
 
-export default Dashboard; 
+export default Dashboard;

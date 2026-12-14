@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import { useAuth } from '../contexts/AuthContext';
 import CourseDetails from '../components/CourseDetails';
+import { api, unwrapList } from '../config';
 
 const CourseSelection = () => {
     const [courses, setCourses] = useState([]);
@@ -29,7 +30,7 @@ const CourseSelection = () => {
 
     const fetchCourses = async () => {
         try {
-            const response = await fetch('http://localhost:5001/api/courses', {
+            const response = await fetch(api('/courses'), {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 }
@@ -39,9 +40,9 @@ const CourseSelection = () => {
                 throw new Error('Failed to fetch courses');
             }
 
-            const data = await response.json();
+            const data = unwrapList(await response.json());
             setCourses(data);
-            
+
             // Extract unique departments
             const uniqueDepartments = [...new Set(data.map(course => course.Department))];
             setDepartments(uniqueDepartments);

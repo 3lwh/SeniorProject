@@ -14,6 +14,8 @@ import {
 } from '@mui/material';
 import { useAuth } from '../contexts/AuthContext';
 import Swal from 'sweetalert2';
+import { api, DEMO } from '../config';
+import { demoAccounts } from '../demo/mockApi';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -41,7 +43,7 @@ const Login = () => {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:5001/login', {
+      const response = await fetch(api('/login'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -114,7 +116,10 @@ const Login = () => {
           }}
         >
           <Typography component="h1" variant="h5" align="center" gutterBottom>
-            Login
+            PMU Course Registration
+          </Typography>
+          <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 1 }}>
+            Sign in with your Banner ID
           </Typography>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -157,6 +162,23 @@ const Login = () => {
               {loading ? <CircularProgress size={24} /> : 'Sign In'}
             </Button>
           </form>
+          {DEMO && (
+            <Alert severity="info" sx={{ mt: 1, width: '100%' }}>
+              <strong>Live demo</strong> — runs in your browser with sample data.
+              <Box sx={{ display: 'flex', gap: 1, mt: 1, flexWrap: 'wrap' }}>
+                {demoAccounts.map((acc) => (
+                  <Button
+                    key={acc.bannerId}
+                    size="small"
+                    variant="outlined"
+                    onClick={() => setFormData({ bannerId: acc.bannerId, password: acc.password })}
+                  >
+                    {acc.role === 'admin' ? 'Admin' : 'Student'}: {acc.bannerId} / {acc.password}
+                  </Button>
+                ))}
+              </Box>
+            </Alert>
+          )}
         </Paper>
       </Box>
       <ToastContainer limit={1} />
