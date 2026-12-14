@@ -20,7 +20,6 @@ import {
   Dashboard as DashboardIcon,
   Book as BookIcon,
   Assignment as AssignmentIcon,
-  Settings as SettingsIcon,
   People as PeopleIcon,
   Class as ClassIcon,
   ExitToApp as LogoutIcon,
@@ -54,8 +53,7 @@ const Layout = () => {
   const studentMenuItems = [
     { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
     { text: 'Course Selection', icon: <BookIcon />, path: '/courses' },
-    { text: 'Registration Status', icon: <AssignmentIcon />, path: '/status' },
-    { text: 'Course Preferences', icon: <SettingsIcon />, path: '/preferences' }
+    { text: 'Registration Status', icon: <AssignmentIcon />, path: '/status' }
   ];
 
   const adminMenuItems = [

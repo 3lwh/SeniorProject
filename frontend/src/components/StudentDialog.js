@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { useAuth } from '../contexts/AuthContext';
 import Swal from 'sweetalert2';
+import { api } from '../config';
 
 const StudentDialog = ({ open, onClose, student, onSave }) => {
     const { token } = useAuth();
@@ -78,8 +79,8 @@ const StudentDialog = ({ open, onClose, student, onSave }) => {
     const handleSubmit = async () => {
         try {
             const url = student
-                ? `http://localhost:5001/api/students/${student.studentId}`
-                : 'http://localhost:5001/api/students';
+                ? api(`/students/${student.studentId}`)
+                : api('/students');
 
             const method = student ? 'PUT' : 'POST';
 

@@ -18,6 +18,7 @@ import {
     Button
 } from '@mui/material';
 import { useAuth } from '../contexts/AuthContext';
+import { api } from '../config';
 
 const CourseDetails = ({ open, onClose, courseId, courseName }) => {
     const [details, setDetails] = useState(null);
@@ -33,7 +34,7 @@ const CourseDetails = ({ open, onClose, courseId, courseName }) => {
 
     const fetchCourseDetails = async () => {
         try {
-            const response = await fetch(`http://localhost:5001/api/courses/${courseId}`, {
+            const response = await fetch(api(`/courses/${courseId}`), {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 }
@@ -43,8 +44,12 @@ const CourseDetails = ({ open, onClose, courseId, courseName }) => {
                 throw new Error('Failed to fetch course details');
             }
 
-            const data = await response.json();
-            setDetails(data);
+            const json = await response.json();
+            const payload = json.data || json;
+            // API returns { course, sections, prerequisites }; flatten for the view
+            setDetails(payload.course
+                ? { ...payload.course, Sections: payload.sections || [], Prerequisites: payload.prerequisites || [] }
+                : payload);
             setLoading(false);
         } catch (err) {
             setError(err.message);
